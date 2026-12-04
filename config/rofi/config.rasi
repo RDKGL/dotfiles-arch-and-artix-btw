@@ -1,0 +1,89 @@
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    font: "Sans 11";
+    drun-display-format: "{name}";
+}
+
+* {
+    bg: rgba(21, 18, 30, 0.86);
+    bg-alt: rgba(30, 25, 44, 0.9);
+    sel: rgba(167, 139, 250, 0.18);
+    fg: #e2ddf0;
+    fg-dim: #7e7894;
+    accent: #a78bfa;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 540px;
+    background-color: @bg;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+mainbox {
+    spacing: 12px;
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border: 1px;
+    border-color: rgba(167, 139, 250, 0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    spacing: 10px;
+    children: [textbox-icon, entry];
+}
+
+textbox-icon {
+    expand: false;
+    content: "";
+    text-color: @accent;
+    font: "Sans 11";
+}
+
+entry {
+    placeholder: "Поиск...";
+    placeholder-color: @fg-dim;
+}
+
+listview {
+    lines: 8;
+    spacing: 4px;
+    scrollbar: false;
+}
+
+element {
+    padding: 9px 12px;
+    border-radius: 8px;
+    spacing: 10px;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element normal.normal,
+element alternate.normal,
+element normal.active,
+element alternate.active,
+element normal.urgent,
+element alternate.urgent {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element selected.normal,
+element selected.active,
+element selected.urgent {
+    background-color: @sel;
+    border: 0px 0px 0px 3px;
+    border-color: @accent;
+    text-color: #ffffff;
+}
+
+element-icon {
+    size: 22px;
+}
