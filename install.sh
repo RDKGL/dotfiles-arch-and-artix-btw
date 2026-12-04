@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
 # install.sh — автоустановщик dotfiles для Arch Linux и Artix Linux
-# i3wm + polybar + rofi + picom + alacritty + fastfetch + dunst + wallpapers
+# i3wm + polybar + rofi + picom + alacritty + fastfetch + dunst + wallpapers + SDDM (star-rail) + PipeWire/polkit
 #
 # Запуск:
-#   ./install.sh            # полная установка (пакеты + конфиги + обои)
-#   ./install.sh --no-pkgs  # только конфиги и обои (без pacman)
+#   ./install.sh            # полная установка (пакеты + конфиги + обои + SDDM)
+#   ./install.sh --no-pkgs  # без установки пакетов через pacman
+#   ./install.sh --no-sddm  # без установки темы SDDM
 #
 
 set -euo pipefail
@@ -13,13 +14,16 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONFIG_DIR="${HOME}/.config"
 INSTALL_PKGS=true
+INSTALL_SDDM=true
 
 for arg in "$@"; do
     case "$arg" in
         --no-pkgs) INSTALL_PKGS=false ;;
+        --no-sddm) INSTALL_SDDM=false ;;
         -h|--help)
-            echo "Использование: $0 [--no-pkgs]"
+            echo "Использование: $0 [--no-pkgs] [--no-sddm]"
             echo "  --no-pkgs   Пропустить установку пакетов через pacman"
+            echo "  --no-sddm   Пропустить установку темы SDDM"
             exit 0
             ;;
         *)
@@ -43,27 +47,31 @@ if ! command -v pacman >/dev/null 2>&1; then
     fail "pacman не найден. Скрипт предназначен для Arch Linux и Artix Linux."
 fi
 
-DISTRO="Unknown"
+DISTRO="unknown"
 if [ -f /etc/os-release ]; then
     # shellcheck disable=SC1091
     . /etc/os-release
     DISTRO="${ID:-unknown}"
 fi
 
+IS_ARTIX=false
 case "$DISTRO" in
     arch)
-        info "Обнаружена ОС: Arch Linux"
+        info "Обнаружена ОС: Arch Linux (systemd)"
         ;;
     artix)
-        info "Обнаружена ОС: Artix Linux"
+        IS_ARTIX=true
+        info "Обнаружена ОС: Artix Linux (non-systemd)"
         ;;
     *)
         warn "Обнаружена Arch-based ОС (${DISTRO}). Продолжаю установку через pacman..."
+        [ ! -d /run/systemd/system ] && IS_ARTIX=true
         ;;
 esac
 
 # --- Пакеты ---
 PACKAGES=(
+    # WM и окружение
     i3-wm
     i3lock
     polybar
@@ -79,7 +87,17 @@ PACKAGES=(
     xss-lock
     dex
     network-manager-applet
+    # Polkit (GNOME агент аутентификации)
+    polkit
     polkit-gnome
+    # Звук (PipeWire + WirePlumber)
+    pipewire
+    pipewire-pulse
+    pipewire-alsa
+    pipewire-jack
+    wireplumber
+    pavucontrol
+    # Xorg утилиты и шрифты
     xorg-xrandr
     xorg-setxkbmap
     ttf-jetbrains-mono-nerd
@@ -88,12 +106,29 @@ PACKAGES=(
     fontconfig
 )
 
-if [ "$INSTALL_PKGS" = true ]; then
+if [ "$INSTALL_SDDM" = true ]; then
+    PACKAGES+=(
+        sddm
+        qt6-multimedia
+        qt6-multimedia-ffmpeg
+        qt6-declarative
+        qt6-svg
+    )
+fi
+
+NEED_SUDO=false
+if [ "$INSTALL_PKGS" = true ] || [ "$INSTALL_SDDM" = true ]; then
+    NEED_SUDO=true
+fi
+
+if [ "$NEED_SUDO" = true ]; then
     info "Проверка sudo-доступа..."
     if ! sudo -v 2>/dev/null; then
-        fail "Нужен sudo для установки пакетов."
+        fail "Нужен sudo для установки пакетов и темы SDDM."
     fi
+fi
 
+if [ "$INSTALL_PKGS" = true ]; then
     info "Обновление базы пакетов и установка зависимостей..."
     sudo pacman -Syu --needed --noconfirm "${PACKAGES[@]}" || {
         warn "Часть пакетов не удалось установить одной командой, пробую по одному..."
@@ -148,13 +183,37 @@ if [ -f "$DOTFILES_DIR/wallpapers/lock.png" ]; then
     info "  lock.png -> ${HOME}/lock.png"
 fi
 
-# --- Шрифты (если есть локальные в репозитории) ---
+# --- Тема SDDM (Honkai: Star Rail) ---
+if [ "$INSTALL_SDDM" = true ] && [ -d "$DOTFILES_DIR/sddm/themes/star-rail" ]; then
+    info "Установка темы SDDM (star-rail)..."
+    sudo mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d
+    sudo rm -rf /usr/share/sddm/themes/star-rail
+    sudo cp -r "$DOTFILES_DIR/sddm/themes/star-rail" /usr/share/sddm/themes/star-rail
+    sudo cp "$DOTFILES_DIR/sddm/theme.conf" /etc/sddm.conf.d/theme.conf
+    info "  Тема SDDM star-rail установлена и активирована в /etc/sddm.conf.d/theme.conf"
+fi
+
+# --- Шрифты ---
 if [ -d "$DOTFILES_DIR/fonts" ] && [ "$(ls -A "$DOTFILES_DIR/fonts" 2>/dev/null)" ]; then
     FONT_DIR="${HOME}/.local/share/fonts"
     mkdir -p "$FONT_DIR"
     cp -r "$DOTFILES_DIR/fonts/"* "$FONT_DIR/"
     info "Обновление кэша шрифтов..."
     fc-cache -fv >/dev/null 2>&1 || true
+fi
+
+# --- Настройка PipeWire и polkit ---
+if [ "$IS_ARTIX" = true ]; then
+    info "Artix Linux: автозапуск PipeWire (pipewire, pipewire-pulse, wireplumber) и polkit-gnome настроен через i3 (~/.config/i3/start-audio.sh)."
+    if [ -n "${DISPLAY:-}" ]; then
+        "$CONFIG_DIR/i3/start-audio.sh" &
+    fi
+else
+    if command -v systemctl >/dev/null 2>&1; then
+        info "Arch Linux: включение пользовательских сервисов PipeWire..."
+        systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || \
+            warn "Не удалось включить pipewire через systemctl --user (включится после входа в сессию)."
+    fi
 fi
 
 # --- Применение обоев и перезагрузка i3 (если запущена X-сессия) ---

@@ -254,5 +254,8 @@ bindsym XF86MonBrightnessDown exec --no-startup-id $HOME/.config/i3/brightness.s
 # Polkit authentication agent
 exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 
+# PipeWire audio stack (auto-starts on Artix Linux without systemd)
+exec --no-startup-id $HOME/.config/i3/start-audio.sh
+
 # Window switcher on Alt+Tab
 bindsym Mod1+Tab exec --no-startup-id $HOME/.config/i3/alttab.sh

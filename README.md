@@ -4,7 +4,7 @@
 
 ## Что внутри
 
-- **WM:** `i3wm` (`config`, `powermenu.sh`, `brightness.sh`, `alttab.sh`)
+- **WM:** `i3wm` (`config`, `powermenu.sh`, `brightness.sh`, `alttab.sh`, `start-audio.sh`)
 - **Панель:** `polybar` (`config.ini`, `launch.sh`)
 - **Лаунчер:** `rofi` (`config.rasi`)
 - **Композитор:** `picom` (`picom.conf`)
@@ -12,6 +12,8 @@
 - **Системная инфа:** `fastfetch` (`config.jsonc`, `logo.txt`)
 - **Уведомления:** `dunst`
 - **Обои:** `wallpapers/wallpaper.png`, `wallpapers/lock.png`
+- **SDDM:** тема `star-rail` (Honkai: Star Rail, Qt6) + `/etc/sddm.conf.d/theme.conf`
+- **Звук и Polkit (Arch & Artix):** `pipewire` + `pipewire-pulse` + `wireplumber` + `polkit-gnome` (на Artix звук поднимается автоматически через `config/i3/start-audio.sh` без systemd)
 
 ## Быстрая установка
 
